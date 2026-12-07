@@ -1,0 +1,36 @@
+# ===== 后端（Python）=====
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.venv
+venv/
+
+# 后端密钥
+backend/.env
+!.env.example
+
+# 后端运行产物
+backend/logs/
+backend/.pytest_cache/
+backend/.deepeval/
+backend/tests/offline/offline_result.json
+*.log
+
+# ===== 前端（Node）=====
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/build/
+frontend/.env*.local
+!frontend/.env.local.example
+frontend/*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+
+# ===== 通用 =====
+.idea/
+.vscode/
+.DS_Store
