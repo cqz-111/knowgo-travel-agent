@@ -57,7 +57,8 @@ def _stay_windows(state: dict) -> list[tuple[str, str, str]]:  # 算每站哪天
 
     全程的晚数平均分给每座城（trip_schedule._stay_nights），出发当天入住。日期全由代码算，模型不参与。
     离店那天就是坐车去下一座城的那天；最后一座城在返程当天退房，所以 N 天一共住 N-1 晚（和预算一致）。
-    最后一座城要是当天到当天走，就不订酒店。没有天数或者出发日期不对，返回空列表
+    最后一座城要是当天到当天走，就不订酒店。1 天行程当天往返，一晚都不住，返回空列表。
+    没有天数或者出发日期不对，返回空列表
     """
     from datetime import date as _date, timedelta as _timedelta  # 起别名，防止和变量撞名
     from app.core.trip_schedule import _stay_nights  # 住几晚的算法，全项目只有一处
@@ -76,8 +77,8 @@ def _stay_windows(state: dict) -> list[tuple[str, str, str]]:  # 算每站哪天
         return []  # 算不出
     out: list[tuple[str, str, str]] = []  # 结果放这
     offset = 0  # 从第几晚开始算
-    # 最晚在返程当天退房，N 天住 N-1 晚
-    last_out = max(days - 1, 1)
+    # 最晚在返程当天退房，N 天住 N-1 晚；1 天行程当天往返，last_out 是 0，一站都不订
+    last_out = max(days - 1, 0)
     for city, night in zip(cities, nights):  # 每座城配上住几晚
         cin, cout = offset, min(offset + night, last_out)  # 入住和退房是第几天，退房不能超过最后一天
         if cout > cin:  # 当天到、当天走：不用订酒店
@@ -117,9 +118,55 @@ def _accom_types(state: dict) -> list[str]:  # 取表单勾的住宿类型
 def hotel_card_mode(state: dict) -> bool:  # 要不要发住宿卡片
     """能不能发住宿卡片：有城市、出发日期和天数都正常就能发
 
-    record_requirement_tool 和 select_destination_tool 已经把这几样都检查过了，所以正常走到住宿步一定是 True
+    record_requirement_tool 和 select_destination_tool 已经把这几样都检查过了，所以正常走到住宿步一定是 True。
+    1 天行程当天往返、没有要住的站时也是 False：这时由 zero_night_guard / advance_zero_night 接手，直接进行程步
     """
     return bool(_stay_windows(state))  # 有要住的站才发
+
+
+def zero_night_guard(state: dict) -> tuple[bool, int]:  # 这次行程是不是不用住宿：返回 (不用住, 天数)
+    """城市、出发日期、天数都正常，只是算出来没有要住的站（1 天行程当天往返）：返回 (True, 天数)
+
+    数据不全（没城市、日期写错、没有天数）不算，那种情况不能自动跳过住宿步，要让用户先把信息补齐。
+    """
+    from datetime import date as _date  # 放函数里 import
+    cities = _stay_cities(state)  # 要住的城市
+    req = state.get("user_requirement") or {}  # 取需求
+    days = int(req.get("travel_days") or 0)  # 取天数
+    if not cities or days <= 0:  # 没城市或没天数：数据不全，不跳过
+        return False, days  # 交给原来的流程
+    try:  # 出发日期写错了也不能跳过
+        _date.fromisoformat(str(req.get("departure_date") or "")[:10])  # 解析成日期
+    except Exception:  # 写错了
+        return False, days  # 不跳过
+    return not _stay_windows(state), days  # 日期和城市都正常，就看有没有要住的站
+
+
+async def advance_zero_night(conversation_id: str) -> bool:  # 1 天行程：不用住宿，直接进行程步
+    """1 天行程当天往返、没有要住的站：代码直接把步骤推到行程生成，不让模型在住宿步空转
+
+    和 train_flow.advance_zero_leg（本地游玩没有交通段）一个套路：这种情况没有卡片可发，
+    模型在住宿步手里又没有查询工具，只能干等着。写状态失败不影响流程继续。
+    """
+    agent, config, state = await get_agent_and_state(conversation_id)  # 取 Agent、配置和状态
+    ok, days = zero_night_guard(state)  # 先确认是真的不用住
+    if not ok:  # 数据不全，或者有要住的站
+        return False  # 不推进
+    extra, step = _next_step(state)  # 算下一步：行程生成
+    try:  # 写状态可能失败，先兜着
+        await agent.aupdate_state(config, {
+            "selected_hotels": [],  # 没有选酒店
+            "stay_prices": {},  # 也没有房价，预算按 0 晚算
+            "current_step": step,  # 进入行程步
+            # 档位一定要写（表单没勾就写经济型）：行程步要求这个字段有值，缺了直接报错
+            "selected_accommodation_types": _accom_types(state) or ["economy_hotel"],
+            **extra,  # 餐饮类型也一起写
+        })  # 状态更新写完了
+    except Exception as exc:  # 写失败了
+        app_logger.warning(f"⚠️ 零晚直通推进失败（不影响流程继续）：{exc}")  # 记一条
+        return False  # 失败不推进
+    app_logger.info(f"🛏️ 零晚直通：{days} 天行程当天往返无需住宿，已由代码推进至 {step}")  # 记一条
+    return True  # 成功
 
 
 # 同一个会话、同一批住宿，后面几轮直接用查过的结果，不再重复查
@@ -296,6 +343,8 @@ async def apply_hotel_selection(  # 处理住宿卡片的提交
 
 __all__ = [  # 对外公开的名字
     "hotel_card_mode",  # 要不要发卡片
+    "zero_night_guard",  # 这次行程是不是不用住宿
+    "advance_zero_night",  # 不用住宿时由代码推进行程步
     "emit_hotel_skill_ui",  # 推卡片
     "auto_select_hotels",  # 代选
     "apply_hotel_selection",  # 处理提交

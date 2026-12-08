@@ -294,6 +294,16 @@ async def execute_turn(  # 跑一轮的入口：总调度调的就是它
                     elif _hst == "empty":  # 一个候选都没查到
                         text = ("⚠️ 各站住宿实时候选暂时查询不到（酒店数据源未返回结果），"  # 照实告诉用户
                                 "请稍后在对话中重新查询。")  # 提示语接上一行
+            else:  # 没有要住的站：1 天行程当天往返，没有卡片可发，模型在住宿步又没工具，由代码直接推进行程步
+                from app.capabilities.hotel_multi_segment.hotel_flow import (  # 放函数里 import，避免循环导入
+                    advance_zero_night,  # 代码推进到行程步
+                    zero_night_guard,  # 判断是不是真的不用住宿
+                )  # 导入写完了
+                _zn, _zn_days = zero_night_guard(_hv)  # 城市、日期、天数都正常却没有要住的站才算
+                if _zn and await advance_zero_night(conversation_id):  # 推进成功
+                    text = (f"本次为 {_zn_days} 天行程，当天往返无需住宿，"  # 告诉用户为什么跳过住宿
+                            "已跳过住宿安排，接下来为您生成行程。")  # 提示语接上一行
+                    state_step = "itinerary_generation"  # 步骤跟着变，下一轮模型就在行程步
             if _zero_note and _zero_note not in text:  # 有本地游玩的提示语，还没写进去
                 text = f"{_zero_note}\n\n{text}"  # 放到回复最前面
 

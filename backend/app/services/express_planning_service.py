@@ -364,7 +364,8 @@ async def _collect_context(req: ExpressRequirement, stream) -> dict:
         start = None
         app_logger.warning(f"[express] 出发日期不可解析，酒店按出发日查询: {req.departure_date!r}")
     offset = 0
-    last_out = max(req.travel_days - 1, 1)
+    # 1 天行程当天往返：last_out 是 0，一座城都不查酒店（天气照查）
+    last_out = max(req.travel_days - 1, 0)
     # 查酒店的参数和住宿卡片共用 hotel_parser.build_args，人数、档位的取法也和 hotel_flow._segments 一样
     from app.capabilities.hotel_multi_segment.hotel_flow import _LEVEL_LABELS
     from app.capabilities.hotel_multi_segment.hotel_parser import build_args
@@ -797,7 +798,7 @@ def _build_budget(req: ExpressRequirement, sel: dict) -> tuple[str, dict]:
     """
     import math
     people = req.adult_count + req.children_count
-    days, nights = req.travel_days, max(req.travel_days - 1, 1)
+    days, nights = req.travel_days, max(req.travel_days - 1, 0)  # 1 天行程当天往返，0 晚
     rooms = max(math.ceil(people / 2), 1)
 
     cities = sel.get("cities") or _split_cities(req.destination)
@@ -818,7 +819,8 @@ def _build_budget(req: ExpressRequirement, sel: dict) -> tuple[str, dict]:
     _stay = stay_cost_per_room(req.departure_city, req.destination, days,
                                {h["city"]: h["price"] for h in sel["hotels"]})
     accommodation_cost = _stay * rooms if _stay else 300 * nights * rooms
-    hotel_price = accommodation_cost / (nights * rooms)      # 表里写的"各城均价"按晚数加权，和总价对得上
+    # 表里写的"各城均价"按晚数加权，和总价对得上；1 天行程 0 晚，没有均价可反推，写 0
+    hotel_price = accommodation_cost / (nights * rooms) if nights else 0.0
 
     food_cost = 150 * days * people
     attractions_cost = 200 * days * people
