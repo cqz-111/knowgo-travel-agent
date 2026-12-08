@@ -1,0 +1,177 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif">
+  <rect width="1200" height="720" fill="#ffffff"/>
+
+  <!-- 标题 -->
+  <text x="40" y="38" font-size="20" font-weight="700" fill="#111827">知行旅行助手 · 架构总览</text>
+  <text x="40" y="60" font-size="12" fill="#6B7280">7 步确定性状态机 + 自动确认快速通道；蓝色 = 模型驱动，绿色 = 代码驱动，橙色 = 模型交结构、代码出结果</text>
+
+  <!-- 入口层 -->
+  <text x="40" y="92" font-size="12" font-weight="700" fill="#374151">入口</text>
+  <rect x="40" y="102" width="150" height="44" rx="8" fill="#F5F5F4" stroke="#78716C"/>
+  <text x="115" y="121" font-size="12" text-anchor="middle" fill="#111827">行程表单</text>
+  <text x="115" y="137" font-size="10" text-anchor="middle" fill="#6B7280">结构化字段优先</text>
+
+  <rect x="202" y="102" width="150" height="44" rx="8" fill="#F5F5F4" stroke="#78716C"/>
+  <text x="277" y="121" font-size="12" text-anchor="middle" fill="#111827">聊天输入</text>
+  <text x="277" y="137" font-size="10" text-anchor="middle" fill="#6B7280">SSE 流式回复</text>
+
+  <path d="M352 124 L392 124" stroke="#9CA3AF" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="392" y="102" width="250" height="44" rx="8" fill="#F5F5F4" stroke="#78716C"/>
+  <text x="517" y="121" font-size="12" text-anchor="middle" fill="#111827">意图路由（规则门禁 + LLM 路由）</text>
+  <text x="517" y="137" font-size="10" text-anchor="middle" fill="#6B7280">单点查询 / 闲聊零 LLM 开销</text>
+
+  <path d="M642 124 L682 124" stroke="#9CA3AF" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="682" y="102" width="478" height="44" rx="8" fill="#F0F9FF" stroke="#0284C7"/>
+  <text x="921" y="121" font-size="12" text-anchor="middle" fill="#0C4A6E">信息齐备且勾选「全程交给 AI」→ 快速通道（跳过逐轮确认）</text>
+  <text x="921" y="137" font-size="10" text-anchor="middle" fill="#0369A1">并行收集 → 代码打分 → 单次 LLM 生成 → 代码算预算</text>
+
+  <!-- 状态机 -->
+  <text x="40" y="186" font-size="12" font-weight="700" fill="#374151">7 步状态机（current_step 驱动，每步校验前置依赖）</text>
+
+  <g>
+    <!-- 1 -->
+    <rect x="40" y="198" width="150" height="112" rx="10" fill="#EEF2FF" stroke="#4F46E5"/>
+    <text x="52" y="219" font-size="13" font-weight="700" fill="#312E81">1 需求收集</text>
+    <text x="52" y="237" font-size="10" fill="#4338CA">模型抽取 + 表单优先</text>
+    <text x="52" y="256" font-size="9" font-family="ui-monospace, Menlo, monospace" fill="#4B5563">record_requirement_tool</text>
+    <text x="52" y="274" font-size="10" fill="#6B7280">写 user_requirement</text>
+    <text x="52" y="292" font-size="10" fill="#6B7280">算预算档位</text>
+
+    <!-- 2 -->
+    <rect x="202" y="198" width="150" height="112" rx="10" fill="#FFFBEB" stroke="#D97706"/>
+    <text x="214" y="219" font-size="13" font-weight="700" fill="#78350F">2 目的地推荐</text>
+    <text x="214" y="237" font-size="10" fill="#B45309">模型介绍 + 代码补天气</text>
+    <text x="214" y="256" font-size="9" font-family="ui-monospace, Menlo, monospace" fill="#4B5563">select_destination_tool</text>
+    <text x="214" y="274" font-size="10" fill="#6B7280">多城天数下限拦截</text>
+    <text x="214" y="292" font-size="10" fill="#6B7280">可回退换目的地</text>
+
+    <!-- 3 -->
+    <rect x="364" y="198" width="150" height="112" rx="10" fill="#ECFDF5" stroke="#059669"/>
+    <text x="376" y="219" font-size="13" font-weight="700" fill="#064E3B">3 交通规划</text>
+    <text x="376" y="237" font-size="10" fill="#047857">代码并行查 + 发卡片</text>
+    <text x="376" y="256" font-size="9" font-family="ui-monospace, Menlo, monospace" fill="#4B5563">train / flight / driving</text>
+    <text x="376" y="274" font-size="10" fill="#6B7280">无机场自动降级高铁</text>
+    <text x="376" y="292" font-size="10" fill="#6B7280">零段直通（本地游玩）</text>
+
+    <!-- 4 -->
+    <rect x="526" y="198" width="150" height="112" rx="10" fill="#ECFDF5" stroke="#059669"/>
+    <text x="538" y="219" font-size="13" font-weight="700" fill="#064E3B">4 住宿规划</text>
+    <text x="538" y="237" font-size="10" fill="#047857">代码并行查各城</text>
+    <text x="538" y="256" font-size="9" font-family="ui-monospace, Menlo, monospace" fill="#4B5563">hotel_multi_segment</text>
+    <text x="538" y="274" font-size="10" fill="#6B7280">逐城选一家，一次提交</text>
+    <text x="538" y="292" font-size="10" fill="#6B7280">零晚直通（1 天行程）</text>
+
+    <!-- 5 -->
+    <rect x="688" y="198" width="150" height="112" rx="10" fill="#F5F5F4" stroke="#78716C"/>
+    <text x="700" y="219" font-size="13" font-weight="700" fill="#1C1917">5 餐饮规划</text>
+    <text x="700" y="237" font-size="10" fill="#57534E">表单已填，住宿后带过</text>
+    <text x="700" y="256" font-size="9" font-family="ui-monospace, Menlo, monospace" fill="#4B5563">select_food_tool</text>
+    <text x="700" y="274" font-size="10" fill="#6B7280">缺省按「特色美食」</text>
+    <text x="700" y="292" font-size="10" fill="#6B7280">不单独占一轮</text>
+
+    <!-- 6 -->
+    <rect x="850" y="198" width="150" height="112" rx="10" fill="#FFFBEB" stroke="#D97706"/>
+    <text x="862" y="219" font-size="13" font-weight="700" fill="#78350F">6 行程生成</text>
+    <text x="862" y="237" font-size="10" fill="#B45309">模型交结构 + 代码渲染</text>
+    <text x="862" y="256" font-size="9" font-family="ui-monospace, Menlo, monospace" fill="#4B5563">submit_itinerary_body</text>
+    <text x="862" y="274" font-size="10" fill="#6B7280">条目太短退回重写</text>
+    <text x="862" y="292" font-size="10" fill="#6B7280">末日返程只留一条</text>
+
+    <!-- 7 -->
+    <rect x="1012" y="198" width="148" height="112" rx="10" fill="#ECFDF5" stroke="#059669"/>
+    <text x="1024" y="219" font-size="13" font-weight="700" fill="#064E3B">7 预算汇总</text>
+    <text x="1024" y="237" font-size="10" fill="#047857">代码算，模型不碰数字</text>
+    <text x="1024" y="256" font-size="9" font-family="ui-monospace, Menlo, monospace" fill="#4B5563">summarize_budget_tool</text>
+    <text x="1024" y="274" font-size="10" fill="#6B7280">按各城实际住几晚算</text>
+    <text x="1024" y="292" font-size="10" fill="#6B7280">可回退重算</text>
+  </g>
+
+  <!-- 步骤间箭头 -->
+  <g stroke="#9CA3AF" stroke-width="1.5" marker-end="url(#arrow)">
+    <path d="M190 254 L202 254"/>
+    <path d="M352 254 L364 254"/>
+    <path d="M514 254 L526 254"/>
+    <path d="M676 254 L688 254"/>
+    <path d="M838 254 L850 254"/>
+    <path d="M1000 254 L1012 254"/>
+  </g>
+
+  <!-- 快速通道 -->
+  <text x="40" y="352" font-size="12" font-weight="700" fill="#374151">自动确认快速通道（表单信息齐备 + 勾选「全程交给 AI」）</text>
+  <g>
+    <rect x="40" y="364" width="230" height="76" rx="10" fill="#F0F9FF" stroke="#0284C7"/>
+    <text x="52" y="386" font-size="13" font-weight="700" fill="#0C4A6E">① 并行收集</text>
+    <text x="52" y="405" font-size="10" fill="#0369A1">各段交通 + 各城酒店 + 天气</text>
+    <text x="52" y="423" font-size="10" fill="#6B7280">asyncio.gather，只等最慢的</text>
+
+    <rect x="302" y="364" width="230" height="76" rx="10" fill="#F0F9FF" stroke="#0284C7"/>
+    <text x="314" y="386" font-size="13" font-weight="700" fill="#0C4A6E">② 代码打分挑选</text>
+    <text x="314" y="405" font-size="10" fill="#0369A1">评分 / 价格 / 时刻段规则</text>
+    <text x="314" y="423" font-size="10" fill="#6B7280">不用模型，避免算术出错</text>
+
+    <rect x="564" y="364" width="230" height="76" rx="10" fill="#EEF2FF" stroke="#4F46E5"/>
+    <text x="576" y="386" font-size="13" font-weight="700" fill="#312E81">③ 单次 LLM 生成</text>
+    <text x="576" y="405" font-size="10" fill="#4338CA">只写逐日行程描述</text>
+    <text x="576" y="423" font-size="10" fill="#6B7280">结构化输出，正文由代码拼</text>
+
+    <rect x="826" y="364" width="230" height="76" rx="10" fill="#F0F9FF" stroke="#0284C7"/>
+    <text x="838" y="386" font-size="13" font-weight="700" fill="#0C4A6E">④ 代码算预算</text>
+    <text x="838" y="405" font-size="10" fill="#0369A1">真实票价 + 实际住几晚</text>
+    <text x="838" y="423" font-size="10" fill="#6B7280">结果写回状态机，可继续对话</text>
+  </g>
+  <g stroke="#9CA3AF" stroke-width="1.5" marker-end="url(#arrow)">
+    <path d="M270 402 L302 402"/>
+    <path d="M532 402 L564 402"/>
+    <path d="M794 402 L826 402"/>
+  </g>
+
+  <!-- 数据源 -->
+  <text x="40" y="486" font-size="12" font-weight="700" fill="#374151">数据源（MCP 协议接入，按服务隔离加载；单个不可用只置灰该模块）</text>
+  <g font-size="11" fill="#1C1917">
+    <rect x="40" y="498" width="170" height="40" rx="8" fill="#F5F5F4" stroke="#78716C"/>
+    <text x="125" y="516" text-anchor="middle">12306 车票</text>
+    <text x="125" y="530" font-size="9" text-anchor="middle" fill="#6B7280">get-tickets</text>
+
+    <rect x="222" y="498" width="170" height="40" rx="8" fill="#F5F5F4" stroke="#78716C"/>
+    <text x="307" y="516" text-anchor="middle">飞常准航班</text>
+    <text x="307" y="530" font-size="9" text-anchor="middle" fill="#6B7280">班次 + 票价</text>
+
+    <rect x="404" y="498" width="170" height="40" rx="8" fill="#F5F5F4" stroke="#78716C"/>
+    <text x="489" y="516" text-anchor="middle">高德地图 / 天气</text>
+    <text x="489" y="530" font-size="9" text-anchor="middle" fill="#6B7280">驾车路线 + 预报</text>
+
+    <rect x="586" y="498" width="170" height="40" rx="8" fill="#F5F5F4" stroke="#78716C"/>
+    <text x="671" y="516" text-anchor="middle">AIGOHOTEL 酒店</text>
+    <text x="671" y="530" font-size="9" text-anchor="middle" fill="#6B7280">searchHotels</text>
+
+    <rect x="768" y="498" width="170" height="40" rx="8" fill="#F5F5F4" stroke="#78716C"/>
+    <text x="853" y="516" text-anchor="middle">腾讯地图</text>
+    <text x="853" y="530" font-size="9" text-anchor="middle" fill="#6B7280">地点与路线</text>
+
+    <rect x="950" y="498" width="210" height="40" rx="8" fill="#F5F5F4" stroke="#78716C"/>
+    <text x="1055" y="516" text-anchor="middle">Tavily 搜索</text>
+    <text x="1055" y="530" font-size="9" text-anchor="middle" fill="#6B7280">攻略与实时信息</text>
+  </g>
+
+  <!-- 代码接管点 -->
+  <rect x="40" y="562" width="1120" height="122" rx="10" fill="#FAFAF9" stroke="#D6D3D1"/>
+  <text x="56" y="586" font-size="12" font-weight="700" fill="#374151">模型不碰事实与数字：这些环节全部由代码接管</text>
+  <g font-size="11" fill="#44403C">
+    <text x="56" y="610">· 车次、时刻、票价：工具输出裁剪到 12 行决策字段，模型看不到 4.5 万字原文</text>
+    <text x="56" y="630">· 酒店日期与晚数：trip_schedule 一处算法，车票日期与酒店日期共用，不会对不上</text>
+    <text x="56" y="650">· 预算：按各城实际住几晚 × 每晚房价求和，模型不复述数字</text>
+    <text x="56" y="670">· 行程正文：模型只交结构化逐日行程，正文与预算表由代码渲染</text>
+    <text x="640" y="610">· 天气：代码查高德后写进各城介绍，模型自写的气温会被剔除</text>
+    <text x="640" y="630">· 没有交通段 / 没有住宿段：代码直接推进状态，不让模型空转</text>
+    <text x="640" y="650">· 天数下限：多城每座至少 2 天，不够时在目的地步就拦下</text>
+    <text x="640" y="670">· 单数据源故障：只置灰该模块并标注「暂不可用」，其余流程继续</text>
+  </g>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#9CA3AF"/>
+    </marker>
+  </defs>
+</svg>

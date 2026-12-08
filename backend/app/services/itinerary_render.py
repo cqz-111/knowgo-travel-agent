@@ -77,7 +77,7 @@ def _render_itinerary_body(  # 代码拼行程正文：数字全来自状态，�
         per = total / people  # 人均
         # 和快速通道的 _build_budget 写法一样：表头写人数、晚数、间数、城市数，每一项后面括号里写怎么算的
         day_count = int(req.get("travel_days") or 0) or len(days) or 1
-        nights = max(day_count - 1, 1)  # 住几晚
+        nights = max(day_count - 1, 0)  # 住几晚；1 天行程当天往返，0 晚
         rooms = max((people + 1) // 2, 1)      # ceil(people/2)：这样写就不用 import math
         city_count = len({str(d.get("city")).strip() for d in days  # 去了几座城
                           if str(d.get("city") or "").strip()}) or 1  # 只算写了城市的日子

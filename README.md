@@ -5,6 +5,8 @@
 
 > 完整产品文档见 [docs/PRD.md](docs/PRD.md) — 含目标用户、五层指标体系、竞品分析与待验证假设
 > 竞品分析与用户研究方案见 [docs/competitive-analysis.md](docs/competitive-analysis.md)
+> 交互原型见 [docs/prototype.html](docs/prototype.html) — 7 步状态机、快速通道、界面原型、住宿晚数算法（可点击、可拖动）
+> 架构总览图见 [docs/architecture.svg](docs/architecture.svg)
 
 ---
 
@@ -118,8 +120,15 @@ knowgo-travel-agent/
 └── docs/
     ├── PRD.md                  产品需求文档
     ├── PRD.pdf                 同上（排版版）
-    └── competitive-analysis.md 竞品分析与用户研究方案
+    ├── competitive-analysis.md 竞品分析与用户研究方案
+    ├── architecture.svg        架构总览图
+    └── prototype.html          交互原型（状态机 / 快速通道 / 界面原型 / 晚数算法）
 ```
+
+![架构总览](docs/architecture.svg)
+
+> 想看每一步由谁驱动、写了哪些状态、哪些环节由代码接管，打开 [docs/prototype.html](docs/prototype.html)：
+> 状态机 7 步可逐个点击，快速通道有分工对比，界面原型有 6 屏可切换，住宿晚数算法可拖动天数实时计算。
 
 ### 技术栈
 

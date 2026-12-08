@@ -278,6 +278,16 @@ SCENARIOS = {
     "hotel_manual": lambda: turn("t15", "继续", [AIMessage(content="住宿如下")],
         {"current_step": "accommodation_planning", "selected_destination": "上海、苏州", "user_requirement": REQ(travel_days=4, destination="上海、苏州"),
          "auto_confirm": False, "selected_transport": "train"}),
+    # 1 天行程：当天往返不用住宿，由代码直接把步骤推到行程步。
+    #   以前住宿步会按 1 晚去查酒店、发卡片，预算也多算一晚房费；改了晚数算法以后没有要住的站，
+    #   这时住宿步没有卡片可发、模型手里又没工具，必须由代码推进，不然流程会卡在住宿步
+    "zero_night": lambda: turn("t44", "继续", [AIMessage(content="住宿如下")],
+        {"current_step": "accommodation_planning", "selected_destination": "上海", "user_requirement": REQ(travel_days=1),
+         "auto_confirm": False, "selected_transport": "train"}),
+    # 数据不全（没城市）时不能当成"不用住宿"跳过去：还是停在住宿步
+    "zero_night_invalid": lambda: turn("t45", "继续", [AIMessage(content="住宿如下")],
+        {"current_step": "accommodation_planning", "selected_destination": "", "user_requirement": REQ(travel_days=1, destination=""),
+         "auto_confirm": False, "selected_transport": "train"}),
     # 手动确认轮（用户回"确认"）：交通步没有 select 工具，也不应该强推任何工具
     "train_confirm_turn": lambda: turn("t16", "确认", [AIMessage(content="好的")], TRANSPORT(req={"transport_types": ["train"]})),
     "flight_manual_llm_tools": lambda: turn("t17", "继续", [AIMessage(content="航班如下")], TRANSPORT(req={"transport_types": ["flight"]})),
@@ -439,6 +449,15 @@ CHECKS = {
         ("模型编的气温删掉了", lambda r: "8~18" not in r["pushed_text"]),
         ("代码查的天气补上了", lambda r: "数据来源：高德天气" in r["pushed_text"]),
         ("结尾的确认问句还在最后", lambda r: r["pushed_text"].rstrip().endswith("请问是否确认选择上海？")),
+    ],
+    "zero_night": [
+        ("不发住宿卡片", lambda r: not r["skill_ui"]),
+        ("代码推进到行程步", lambda r: r["state_step"] == "itinerary_generation"),
+        ("告诉用户为什么不用住宿", lambda r: "无需住宿" in r["pushed_text"]),
+        ("没有选酒店、没有房价", lambda r: not r["hotels"]),
+    ],
+    "zero_night_invalid": [
+        ("数据不全不跳过，还停在住宿步", lambda r: r["state_step"] == "accommodation_planning"),
     ],
 }
 

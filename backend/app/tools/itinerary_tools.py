@@ -901,7 +901,7 @@ def summarize_budget_tool(  # 预算工具：钱的计算全由代码做，模�
         app_logger.warning(f"⚠️ 预算工具收到 travel_days={_asked_days}，和需求的 {travel_days} 天不一致，按需求算")
 
     import math  # 向上取整要用
-    nights = max(travel_days - 1, 1)  # 住几晚：天数减 1，至少 1 晚
+    nights = max(travel_days - 1, 0)  # 住几晚：天数减 1；1 天行程当天往返，0 晚
     # 房间数：模型给了就用
     rooms = hotel_rooms if isinstance(hotel_rooms, int) and hotel_rooms > 0 \
         else max(math.ceil(total_people / 2), 1)

@@ -74,8 +74,12 @@ def _build_legs(departure: str, cities: list[str]) -> list[tuple[str, str]]:  # 
 
 
 def booked_nights(days: int, stations: int) -> list[int]:  # 每站实际要付几晚房费：最后一天不住，要扣掉
-    """每座城实际订几晚：按 _stay_nights 分，最晚在返程当天退房（和 hotel_flow._stay_window、快速通道查酒店的算法一样）"""
-    out, offset, last_out = [], 0, max(days - 1, 1)  # 结果列表、当前走到第几晚、最多住到第几晚
+    """每座城实际订几晚：按 _stay_nights 分，最晚在返程当天退房（和 hotel_flow._stay_window、快速通道查酒店的算法一样）
+
+    N 天住 N-1 晚：1 天行程当天往返，一晚都不住，每一站都是 0。
+    以前下限写成 max(days - 1, 1)，1 天行程被算成住 1 晚，预算凭空多出一晚房费。
+    """
+    out, offset, last_out = [], 0, max(days - 1, 0)  # 结果列表、当前走到第几晚、最多住到第几晚
     for night in _stay_nights(days, stations):  # 按平均分好的晚数，一站站算
         out.append(max(min(offset + night, last_out) - offset, 0))  # 只算到离店前一晚为止，不能是负数
         offset += night  # 往后推这一站的晚数
@@ -113,7 +117,8 @@ def _stay_nights(days: int, stations: int) -> list[int]:  # 把总天数平均�
         return []  # 返回空列表
     if stations == 1:  # 只有一站
         return [days]  # 整段都住这里
-    per, rem = divmod(max(days - 1, 1), stations)  # 平均分：除了最后一天，per 是每站几晚，rem 是余几晚
+    # 平均分：除了最后一天，per 是每站几晚，rem 是余几晚。1 天行程只有最后一站占 1 天（当天往返），前面的站都是 0
+    per, rem = divmod(max(days - 1, 0), stations)
     out = [per + (1 if i < rem else 0) for i in range(stations)]  # 余下的晚数从前往后每站多给 1 晚
     out[-1] += 1  # 最后一站把最后一天也算上
     return out  # 每站住几晚交回去

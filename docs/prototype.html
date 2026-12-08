@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>知行旅行助手 · 交互原型</title>
+<style>
+  :root {
+    --bg: #f7f7f5;
+    --panel: #ffffff;
+    --ink: #111827;
+    --ink-2: #374151;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --line-2: #d6d3d1;
+    --model: #4f46e5;
+    --model-bg: #eef2ff;
+    --code: #059669;
+    --code-bg: #ecfdf5;
+    --both: #d97706;
+    --both-bg: #fffbeb;
+    --express: #0284c7;
+    --express-bg: #f0f9ff;
+    --warn: #b91c1c;
+    --warn-bg: #fef2f2;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 64px; }
+  header h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--muted); font-size: 13px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line-2);
+    background: var(--panel); color: var(--ink-2);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  /* 标签页 */
+  .tabs { display: flex; gap: 4px; margin: 22px 0 18px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .tab {
+    appearance: none; border: 0; background: transparent; cursor: pointer;
+    padding: 9px 14px; font-size: 14px; color: var(--muted); border-bottom: 2px solid transparent;
+    font-family: inherit; margin-bottom: -1px;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-selected="true"] { color: var(--ink); font-weight: 600; border-bottom-color: var(--model); }
+  .view { display: none; }
+  .view.on { display: block; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 16px 18px;
+  }
+  .card h2 { margin: 0 0 4px; font-size: 16px; }
+  .card h3 { margin: 16px 0 6px; font-size: 13px; color: var(--ink-2); }
+  .sub { color: var(--muted); font-size: 12px; margin: 0; }
+  code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  .path { color: var(--muted); font-size: 12px; }
+
+  /* 状态机 */
+  .sm { display: grid; grid-template-columns: 300px 1fr; gap: 18px; align-items: start; }
+  .steps { display: flex; flex-direction: column; gap: 8px; }
+  .step {
+    appearance: none; text-align: left; width: 100%; cursor: pointer; font-family: inherit;
+    background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--line-2);
+    border-radius: 10px; padding: 10px 12px; transition: border-color .12s, box-shadow .12s;
+  }
+  .step:hover { box-shadow: 0 1px 6px rgba(0,0,0,.06); }
+  .step[aria-current="true"] { border-color: var(--model); box-shadow: 0 2px 10px rgba(79,70,229,.12); }
+  .step .n { font-size: 12px; color: var(--muted); }
+  .step .t { font-size: 14px; font-weight: 600; }
+  .step .d { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .step[data-driver="model"] { border-left-color: var(--model); }
+  .step[data-driver="code"] { border-left-color: var(--code); }
+  .step[data-driver="both"] { border-left-color: var(--both); }
+  .step[data-driver="skip"] { border-left-color: var(--line-2); }
+
+  .detail .head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .detail .head h2 { margin: 0; }
+  .badge { font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid; }
+  .badge.model { color: var(--model); background: var(--model-bg); border-color: #c7d2fe; }
+  .badge.code { color: var(--code); background: var(--code-bg); border-color: #a7f3d0; }
+  .badge.both { color: var(--both); background: var(--both-bg); border-color: #fde68a; }
+  .badge.skip { color: var(--ink-2); background: #f5f5f4; border-color: var(--line-2); }
+  .kv { display: grid; grid-template-columns: 92px 1fr; gap: 6px 12px; margin-top: 12px; }
+  .kv dt { color: var(--muted); font-size: 12px; padding-top: 2px; }
+  .kv dd { margin: 0; font-size: 13px; }
+  .kv dd ul { margin: 0; padding-left: 18px; }
+  .kv dd li { margin: 2px 0; }
+  .takeover { margin-top: 14px; border: 1px solid #a7f3d0; background: var(--code-bg); border-radius: 10px; padding: 10px 12px; }
+  .takeover .h { font-size: 12px; font-weight: 600; color: #065f46; margin-bottom: 4px; }
+  .takeover ul { margin: 0; padding-left: 18px; font-size: 13px; color: #064e3b; }
+  .user-see { margin-top: 10px; border: 1px dashed var(--line-2); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--ink-2); }
+
+  /* 快速通道 */
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 12px; }
+  .node { border: 1px solid #bae6fd; background: var(--express-bg); border-radius: 10px; padding: 12px; }
+  .node.model { border-color: #c7d2fe; background: var(--model-bg); }
+  .node .h { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+  .node .b { font-size: 12px; color: var(--ink-2); }
+  .node .f { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+
+  /* 界面原型 */
+  .proto { display: grid; grid-template-columns: 168px 1fr; gap: 16px; align-items: start; }
+  .rail { display: flex; flex-direction: column; gap: 6px; }
+  .rail button {
+    appearance: none; text-align: left; cursor: pointer; font-family: inherit;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 9px;
+    padding: 8px 10px; font-size: 13px; color: var(--ink-2);
+  }
+  .rail button[aria-current="true"] { border-color: var(--model); color: var(--ink); font-weight: 600; background: var(--model-bg); }
+  .rail .rn { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+
+  .app {
+    border: 1px solid var(--line-2); border-radius: 14px; overflow: hidden; background: var(--panel);
+    display: grid; grid-template-columns: 190px 1fr; min-height: 470px;
+  }
+  .side { border-right: 1px solid var(--line); background: #fafaf9; padding: 12px; }
+  .side .brand { font-weight: 700; font-size: 13px; margin-bottom: 10px; }
+  .side .new {
+    border: 1px dashed var(--line-2); border-radius: 8px; padding: 7px 9px; font-size: 12px;
+    color: var(--muted); text-align: center; margin-bottom: 10px;
+  }
+  .side .conv { font-size: 12px; color: var(--ink-2); padding: 6px 8px; border-radius: 7px; }
+  .side .conv.on { background: #eef2ff; color: #312e81; font-weight: 600; }
+  .main { display: flex; flex-direction: column; }
+  .topbar { border-bottom: 1px solid var(--line); padding: 9px 14px; font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
+  .chat { padding: 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .msg { max-width: 86%; font-size: 13px; }
+  .msg.ai { align-self: flex-start; }
+  .msg.me { align-self: flex-end; background: var(--model); color: #fff; border-radius: 12px 12px 3px 12px; padding: 8px 12px; }
+  .bubble { background: #f5f5f4; border-radius: 3px 12px 12px 12px; padding: 9px 12px; }
+  .bubble h4 { margin: 0 0 4px; font-size: 13px; }
+  .bubble p { margin: 3px 0; }
+  .wx { font-size: 12px; color: var(--code); background: var(--code-bg); border: 1px solid #a7f3d0; border-radius: 7px; padding: 5px 8px; margin-top: 6px; }
+  .note { font-size: 12px; color: var(--both); background: var(--both-bg); border: 1px solid #fde68a; border-radius: 7px; padding: 6px 9px; }
+  .composer { border-top: 1px solid var(--line); padding: 10px 14px; display: flex; gap: 8px; align-items: center; }
+  .composer .in { flex: 1; border: 1px solid var(--line-2); border-radius: 999px; padding: 7px 12px; font-size: 12px; color: var(--muted); }
+  .composer .send { background: var(--model); color: #fff; border-radius: 999px; padding: 7px 14px; font-size: 12px; }
+
+  .form { border: 1px dashed var(--model); background: #fafaff; border-radius: 14px; padding: 14px; }
+  .form .ft { font-weight: 600; font-size: 13px; margin-bottom: 10px; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+  .field { border: 1px solid var(--line-2); background: #fff; border-radius: 8px; padding: 6px 9px; font-size: 12px; }
+  .field .l { color: var(--muted); font-size: 11px; display: block; }
+  .field .v { color: var(--ink); }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+  .chip { font-size: 11px; border: 1px solid var(--line-2); border-radius: 999px; padding: 2px 8px; background: #fff; color: var(--ink-2); }
+  .chip.on { border-color: var(--model); background: var(--model-bg); color: #312e81; }
+  .auto { margin-top: 10px; border: 1px dashed #7dd3fc; background: var(--express-bg); border-radius: 8px; padding: 7px 10px; font-size: 12px; color: #0c4a6e; }
+  .btn { display: inline-block; background: var(--model); color: #fff; border-radius: 8px; padding: 6px 14px; font-size: 12px; margin-top: 10px; }
+
+  .skill { border: 1px solid var(--line-2); border-radius: 12px; overflow: hidden; }
+  .skill .sh { background: #fafaf9; border-bottom: 1px solid var(--line); padding: 8px 12px; font-size: 12px; display: flex; justify-content: space-between; }
+  .skill .sh b { font-size: 13px; }
+  .seg { border-bottom: 1px solid var(--line); padding: 10px 12px; }
+  .seg:last-child { border-bottom: 0; }
+  .seg .st { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .opt { border: 1px solid var(--line); border-radius: 9px; padding: 7px 10px; font-size: 12px; margin-bottom: 6px; display: flex; justify-content: space-between; gap: 10px; }
+  .opt.on { border-color: var(--model); background: var(--model-bg); }
+  .opt .p { color: var(--ink-2); white-space: nowrap; }
+  .opt .meta { color: var(--muted); font-size: 11px; }
+  .submit { padding: 10px 12px; background: #fafaf9; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+
+  .day { border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; margin-bottom: 8px; }
+  .day .dh { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+  .day .row { font-size: 12px; color: var(--ink-2); display: grid; grid-template-columns: 42px 1fr; gap: 6px; padding: 2px 0; }
+  .day .row span:first-child { color: var(--muted); }
+  .budget { border: 1px solid var(--line-2); border-radius: 10px; padding: 10px 12px; font-size: 12px; background: #fafaf9; }
+  .budget .bh { font-weight: 600; margin-bottom: 6px; }
+  .budget .br { display: flex; justify-content: space-between; padding: 2px 0; color: var(--ink-2); }
+  .budget .total { border-top: 1px solid var(--line-2); margin-top: 6px; padding-top: 6px; font-weight: 600; color: var(--ink); }
+  .checklist { border: 1px solid var(--line-2); border-radius: 10px; padding: 10px 12px; font-size: 12px; }
+  .checklist .ci { display: flex; gap: 8px; padding: 3px 0; color: var(--ink-2); }
+  .box { width: 13px; height: 13px; border: 1px solid var(--line-2); border-radius: 3px; margin-top: 3px; flex: none; }
+  .box.on { background: var(--code); border-color: var(--code); }
+
+  /* 晚数算法 */
+  .calc { display: grid; grid-template-columns: 300px 1fr; gap: 18px; align-items: start; }
+  .ctrl { margin-bottom: 14px; }
+  .ctrl label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .ctrl .val { font-weight: 600; color: var(--ink); }
+  input[type="range"] { width: 100%; accent-color: var(--model); }
+  input[type="number"] { width: 100%; border: 1px solid var(--line-2); border-radius: 8px; padding: 6px 9px; font-size: 13px; font-family: inherit; }
+  .res { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .res .box2 { border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .res .box2.bad { border-color: #fecaca; background: var(--warn-bg); }
+  .res .box2.good { border-color: #a7f3d0; background: var(--code-bg); }
+  .res .bh { font-size: 12px; font-weight: 600; margin-bottom: 8px; }
+  .res .bad .bh { color: var(--warn); }
+  .res .good .bh { color: #065f46; }
+  .line { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; }
+  .line .k { color: var(--muted); }
+  .line .v { font-family: ui-monospace, Menlo, monospace; }
+  .big { font-size: 20px; font-weight: 700; margin-top: 6px; }
+  .flag { margin-top: 12px; border-radius: 9px; padding: 8px 11px; font-size: 12px; }
+  .flag.ok { background: var(--code-bg); border: 1px solid #a7f3d0; color: #064e3b; }
+  .flag.block { background: var(--both-bg); border: 1px solid #fde68a; color: #78350f; }
+  .flag.skip { background: var(--express-bg); border: 1px solid #bae6fd; color: #0c4a6e; }
+  .diff { margin-top: 16px; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 13px; }
+  .diff .h { font-weight: 600; margin-bottom: 6px; }
+  .diff pre { margin: 6px 0 0; background: #f5f5f4; border-radius: 8px; padding: 9px 11px; overflow-x: auto; font-size: 12px; }
+  .diff .minus { color: var(--warn); }
+  .diff .plus { color: #065f46; }
+
+  @media (max-width: 900px) {
+    .sm, .proto, .calc, .grid2 { grid-template-columns: 1fr; }
+    .flow { grid-template-columns: 1fr 1fr; }
+    .app { grid-template-columns: 1fr; }
+    .side { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>知行旅行助手 · 交互原型</h1>
+    <p>KnowGo Travel Agent — 7 步确定性状态机 + 自动确认快速通道。点击各步骤查看驱动方、工具、写入状态与代码接管点。</p>
+    <div class="legend">
+      <span class="tag"><span class="dot" style="background:var(--model)"></span>模型驱动</span>
+      <span class="tag"><span class="dot" style="background:var(--code)"></span>代码驱动</span>
+      <span class="tag"><span class="dot" style="background:var(--both)"></span>模型交结构、代码出结果</span>
+      <span class="tag"><span class="dot" style="background:var(--express)"></span>快速通道</span>
+    </div>
+  </header>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" aria-selected="true" data-view="sm">① 状态机</button>
+    <button class="tab" role="tab" aria-selected="false" data-view="express">② 快速通道</button>
+    <button class="tab" role="tab" aria-selected="false" data-view="ui">③ 界面原型</button>
+    <button class="tab" role="tab" aria-selected="false" data-view="nights">④ 晚数算法</button>
+  </div>
+
+  <!-- ============ ① 状态机 ============ -->
+  <section class="view on" id="view-sm">
+    <div class="sm">
+      <div class="steps" id="steps"></div>
+      <div class="card detail" id="detail"></div>
+    </div>
+  </section>
+
+  <!-- ============ ② 快速通道 ============ -->
+  <section class="view" id="view-express">
+    <div class="card">
+      <h2>自动确认快速通道</h2>
+      <p class="sub">门禁：前端表单信息齐备 + 勾选「全程交给 AI」。命中后跳过逐轮确认，一轮出完整方案，结果仍写回状态机，可继续对话修改。</p>
+      <div class="flow">
+        <div class="node">
+          <div class="h">① 并行收集</div>
+          <div class="b">各段交通、各城酒店、各城天气同时发出去，只等最慢的一个；单个查询失败只丢这一项。</div>
+          <div class="f mono">_collect_context</div>
+        </div>
+        <div class="node">
+          <div class="h">② 代码打分挑选</div>
+          <div class="b">车次按时刻段与价格挑，酒店按评分与价格挑；价格低得离谱的不要，没票的不硬选。</div>
+          <div class="f mono">_pick_train / _pick_hotel</div>
+        </div>
+        <div class="node model">
+          <div class="h">③ 单次 LLM 生成</div>
+          <div class="b">模型只负责逐日行程的语言描述，结构化输出；数字与事实都由上一步的代码结果给定。</div>
+          <div class="f mono">_generate_itinerary</div>
+        </div>
+        <div class="node">
+          <div class="h">④ 代码算预算</div>
+          <div class="b">真实票价相加，缺票段按均价补；住宿按各城实际住几晚 × 每晚房价。模型不碰算术。</div>
+          <div class="f mono">_build_budget</div>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div>
+          <h3>和 7 步状态机的分工</h3>
+          <table>
+            <thead><tr><th>环节</th><th>状态机</th><th>快速通道</th></tr></thead>
+            <tbody>
+              <tr><td>用户确认</td><td>交通、住宿各要一次卡片确认</td><td>零次，一轮出方案</td></tr>
+              <tr><td>候选挑选</td><td>用户自己选（或自动代选）</td><td>代码按规则挑</td></tr>
+              <tr><td>行程描述</td><td>模型交结构，代码渲染</td><td>模型交结构，代码渲染</td></tr>
+              <tr><td>预算</td><td>代码算</td><td>代码算（同一套函数）</td></tr>
+              <tr><td>多城天数不够</td><td>目的地步拦下，请用户决定</td><td>自动加到够，并告知用户</td></tr>
+              <tr><td>没填目的地</td><td>进入目的地推荐步</td><td>先自动选一座城，选不出则回落状态机</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <h3>为什么这样切分</h3>
+          <ul style="margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--ink-2)">
+            <li>可确定性计算的部分（排序、求和、日期）交给代码，不会算错。</li>
+            <li>需要语言能力的部分（城市介绍、行程描述）交给模型。</li>
+            <li>模型调用次数从多轮压到一次，token 消耗明显下降。</li>
+            <li>结果仍写进状态机（<span class="mono">sync_express_state</span>），用户随后说「换个酒店」「改天数」时沿用同一套状态。</li>
+          </ul>
+          <h3>降级</h3>
+          <ul style="margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--ink-2)">
+            <li>酒店数据源不可用：不查酒店，预算按估算价计入并标注。</li>
+            <li>某段交通查不到票价：按已查到段的均价估算，说明里写明几段是估的。</li>
+            <li>自动选不出目的地：整轮回落到 7 步状态机。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ③ 界面原型 ============ -->
+  <section class="view" id="view-ui">
+    <div class="proto">
+      <div class="rail" id="rail"></div>
+      <div class="app">
+        <aside class="side">
+          <div class="brand">知行旅行助手</div>
+          <div class="new">+ 新建行程</div>
+          <div class="conv on">北京 → 上海 3 天</div>
+          <div class="conv">北京 → 天津、上海 4 天</div>
+          <div class="conv">上海 → 杭州 2 天</div>
+        </aside>
+        <div class="main">
+          <div class="topbar"><span id="stage-title">行程表单</span><span>全程交给 AI：<b id="stage-auto">开</b></span></div>
+          <div class="chat" id="chat"></div>
+          <div class="composer"><div class="in">输入消息，或直接用上面的表单开始规划…</div><div class="send">发送</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ④ 晚数算法 ============ -->
+  <section class="view" id="view-nights">
+    <div class="card">
+      <h2>住宿晚数算法（N 天住 N-1 晚）</h2>
+      <p class="sub">全项目只有一处算法：<span class="mono">backend/app/core/trip_schedule.py</span>。车票日期、酒店入住退房、预算都用它，所以三者不会对不上。拖动下面的滑块看效果。</p>
+      <div class="calc" style="margin-top:14px">
+        <div>
+          <div class="ctrl">
+            <label>行程天数：<span class="val" id="v-days">3</span> 天</label>
+            <input type="range" id="days" min="1" max="8" value="3">
+          </div>
+          <div class="ctrl">
+            <label>要玩的城市数：<span class="val" id="v-stations">1</span> 座</label>
+            <input type="range" id="stations" min="1" max="3" value="1">
+          </div>
+          <div class="ctrl">
+            <label>每晚房价（元）</label>
+            <input type="number" id="price" value="400" min="0" step="50">
+          </div>
+          <p class="sub" style="margin-top:10px">「占几天」是每座城排满的天数，加起来正好等于总天数；「住几晚」是实际要付房费的晚数，最后一天返程不住。</p>
+        </div>
+        <div>
+          <div class="res">
+            <div class="box2 bad">
+              <div class="bh">修复前（1 天行程被算成 1 晚）</div>
+              <div class="line"><span class="k">占几天</span><span class="v" id="b-stay">—</span></div>
+              <div class="line"><span class="k">住几晚</span><span class="v" id="b-booked">—</span></div>
+              <div class="line"><span class="k">总晚数</span><span class="v" id="b-total">—</span></div>
+              <div class="big" id="b-cost">—</div>
+            </div>
+            <div class="box2 good">
+              <div class="bh">修复后</div>
+              <div class="line"><span class="k">占几天</span><span class="v" id="a-stay">—</span></div>
+              <div class="line"><span class="k">住几晚</span><span class="v" id="a-booked">—</span></div>
+              <div class="line"><span class="k">总晚数</span><span class="v" id="a-total">—</span></div>
+              <div class="big" id="a-cost">—</div>
+            </div>
+          </div>
+          <div id="flag"></div>
+          <div class="diff">
+            <div class="h">改了什么</div>
+            <div>晚数上限从「至少 1 晚」改成「可以是 0 晚」，1 天行程当天往返不再凭空多出一晚房费：</div>
+            <pre><span class="minus">- last_out = max(days - 1, 1)</span>
+<span class="plus">+ last_out = max(days - 1, 0)</span>
+
+<span class="minus">- per, rem = divmod(max(days - 1, 1), stations)</span>
+<span class="plus">+ per, rem = divmod(max(days - 1, 0), stations)</span></pre>
+            <div style="margin-top:8px">连带修好的还有：快速通道不再给 1 天行程查酒店、预算表不再除零、住宿步由代码直接推进到行程步（<span class="mono">advance_zero_night</span>），不会卡在住宿步等用户选一家不存在的酒店。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ---------- ① 状态机数据 ---------- */
+const STEPS = [
+  {
+    n: 1, t: "需求收集", en: "requirement_collection", driver: "model", d: "模型抽取 + 表单优先",
+    tool: ["record_requirement_tool"],
+    write: ["user_requirement（出发地、目的地、日期、天数、人数、预算、偏好）", "current_step → destination_recommendation"],
+    code: "backend/app/tools/state_transition.py",
+    takeover: [
+      "前端带了结构化表单时，模型传的和表单不一致，一律以表单为准",
+      "人均预算换算成档位，规则全项目只有一处",
+      "信息不全时拒绝推进，只回一句话，不改状态"
+    ],
+    see: "追问缺失的信息；信息齐备就直接进入目的地推荐。"
+  },
+  {
+    n: 2, t: "目的地推荐", en: "destination_recommendation", driver: "both", d: "模型写介绍 + 代码补事实",
+    tool: ["select_destination_tool", "go_back_to_destination（回退）"],
+    write: ["selected_destination", "current_step → transport_planning"],
+    code: "state_transition.py · chat_stream_executor._finish_destination_reply · core/trip_schedule.py",
+    takeover: [
+      "天气由代码查高德后写进各城介绍，模型自己写的气温会被剔除",
+      "多城每座至少 2 天，天数不够时在这一步就拦下，不等到交行程",
+      "用户点名换城市时，代码先把需求里的目的地改好，再让模型介绍"
+    ],
+    see: "各城介绍 + 实时天气 + 天数提醒，确认后进入交通。"
+  },
+  {
+    n: 3, t: "交通规划", en: "transport_planning", driver: "code", d: "代码并行查 + 发卡片",
+    tool: ["train_multi_segment（12306）", "flight_multi_segment（飞常准班次 + 票价）", "driving_multi_segment（高德路线）"],
+    write: ["selected_transport", "selected_transport_legs / leg_selections / leg_prices", "current_step → accommodation_planning"],
+    code: "backend/app/capabilities/*_multi_segment/ · chat_stream_executor.py",
+    takeover: [
+      "多段同时查，只等最慢的一段；某段失败只丢这一段",
+      "城市没有机场时自动降级成高铁，并告知用户",
+      "出发地就是目的地（本地游玩）时由代码直接推进，不让模型编车次",
+      "自动模式下按规则代选：去程挑上午、返程挑下午；没票的段不硬选"
+    ],
+    see: "多段交通卡片，逐段选好车次后一次性提交。"
+  },
+  {
+    n: 4, t: "住宿规划", en: "accommodation_planning", driver: "code", d: "代码并行查各城",
+    tool: ["hotel_multi_segment（AIGOHOTEL searchHotels / find-hotels）"],
+    write: ["selected_hotels", "stay_prices（城市 → 每晚房价）", "selected_accommodation_types", "current_step → itinerary_generation"],
+    code: "backend/app/capabilities/hotel_multi_segment/hotel_flow.py",
+    takeover: [
+      "入住、退房日期和车票用同一套晚数算法，酒店日期和车票日期对得上",
+      "1 天行程当天往返不用住宿，由代码直接推进到行程步",
+      "酒店服务不可用时降级成品牌候选，并标注实时报价暂不可用",
+      "自动模式按评分与价格代选，价格低得离谱的不选"
+    ],
+    see: "多段住宿卡片，按城市逐站选一家，全部选完一次提交。"
+  },
+  {
+    n: 5, t: "餐饮规划", en: "food_planning", driver: "skip", d: "表单已填，住宿后带过",
+    tool: ["select_food_tool（保留，住宿步不再单独走）"],
+    write: ["selected_food_types"],
+    code: "backend/app/capabilities/hotel_multi_segment/hotel_flow.py · _next_step",
+    takeover: [
+      "住宿选完直接进行程步，餐饮偏好取表单里勾的",
+      "表单没填就按「特色美食」，不为一个空值把用户卡在这一步"
+    ],
+    see: "不单独占一轮交互。"
+  },
+  {
+    n: 6, t: "行程生成", en: "itinerary_generation", driver: "both", d: "模型交结构 + 代码渲染正文",
+    tool: ["submit_itinerary_body_tool"],
+    write: ["itinerary_body（逐日结构）", "current_step → budget_summarization"],
+    code: "backend/app/tools/itinerary_tools.py · services/itinerary_render.py",
+    takeover: [
+      "条目太短或缺时段时退回模型重写，不拿套话补长",
+      "交通日按已选班次的时刻排：在车上的时段不写景点",
+      "末日返程之后不再补内容，返程只留一条",
+      "正文和预算表都由代码渲染，模型旁白丢弃"
+    ],
+    see: "逐日行程 + 预算明细表 + 一句邀请语。"
+  },
+  {
+    n: 7, t: "预算汇总", en: "budget_summarization", driver: "code", d: "代码算，模型不碰数字",
+    tool: ["summarize_budget_tool", "go_back_to_budget（回退重算）"],
+    write: ["budget（交通 / 住宿 / 餐饮 / 门票 / 杂费 / 总计）"],
+    code: "backend/app/tools/itinerary_tools.py · core/trip_schedule.py",
+    takeover: [
+      "交通按真实票价相加，没查到票价的段按均价补，并写明几段是估的",
+      "住宿按各城实际住几晚 × 每晚房价，不是简单均价 × 总晚数",
+      "门票区分真实票价与估算，说明和金额对得上",
+      "天数只认需求里的，模型传的天数不能改需求"
+    ],
+    see: "预算明细表 + 是否超预算的结论。"
+  }
+];
+
+const DRIVER_LABEL = { model: "模型驱动", code: "代码驱动", both: "模型交结构 · 代码出结果", skip: "不单独占一轮" };
+
+const stepsEl = document.getElementById("steps");
+const detailEl = document.getElementById("detail");
+function renderSteps() {
+  stepsEl.innerHTML = STEPS.map((s, i) => `
+    <button class="step" data-driver="${s.driver}" data-i="${i}" ${i === 0 ? 'aria-current="true"' : ""}>
+      <span class="n">第 ${s.n} 步</span>
+      <div class="t">${s.t}</div>
+      <div class="d">${s.d}</div>
+    </button>`).join("");
+}
+function renderDetail(i) {
+  const s = STEPS[i];
+  detailEl.innerHTML = `
+    <div class="head">
+      <h2>${s.n}. ${s.t}</h2>
+      <span class="badge ${s.driver}">${DRIVER_LABEL[s.driver]}</span>
+      <span class="path mono">${s.en}</span>
+    </div>
+    <dl class="kv">
+      <dt>工具 / 能力</dt><dd><ul>${s.tool.map(x => `<li>${x}</li>`).join("")}</ul></dd>
+      <dt>写入状态</dt><dd><ul>${s.write.map(x => `<li>${x}</li>`).join("")}</ul></dd>
+      <dt>代码位置</dt><dd class="path">${s.code}</dd>
+    </dl>
+    <div class="takeover">
+      <div class="h">代码接管点（模型不碰事实与数字）</div>
+      <ul>${s.takeover.map(x => `<li>${x}</li>`).join("")}</ul>
+    </div>
+    <div class="user-see"><b>用户看到：</b>${s.see}</div>`;
+}
+stepsEl.addEventListener("click", e => {
+  const b = e.target.closest(".step");
+  if (!b) return;
+  stepsEl.querySelectorAll(".step").forEach(x => x.removeAttribute("aria-current"));
+  b.setAttribute("aria-current", "true");
+  renderDetail(+b.dataset.i);
+});
+renderSteps(); renderDetail(0);
+
+/* ---------- 标签页 ---------- */
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", "false"));
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("on"));
+    tab.setAttribute("aria-selected", "true");
+    document.getElementById("view-" + tab.dataset.view).classList.add("on");
+  });
+});
+
+/* ---------- ③ 界面原型 ---------- */
+const SCREENS = [
+  { t: "行程表单", auto: "开", html: `
+    <div class="msg me">我想去上海玩 3 天，2 个人，预算人均 6000 以内</div>
+    <div class="form">
+      <div class="ft">行程表单（结构化字段优先于模型从文字里抽取）</div>
+      <div class="fields">
+        <div class="field"><span class="l">出发城市</span><span class="v">北京</span></div>
+        <div class="field"><span class="l">目的地（可多选）</span><span class="v">上海</span></div>
+        <div class="field"><span class="l">出发日期</span><span class="v">2026-12-20</span></div>
+        <div class="field"><span class="l">行程天数</span><span class="v">3 天</span></div>
+        <div class="field"><span class="l">成人 / 儿童</span><span class="v">2 / 0</span></div>
+        <div class="field"><span class="l">人均预算</span><span class="v">2000 – 6000 元</span></div>
+      </div>
+      <div style="margin-top:8px">
+        <div class="field"><span class="l">交通方式</span>
+          <div class="chips"><span class="chip on">高铁</span><span class="chip">航班</span><span class="chip">自驾</span></div></div>
+      </div>
+      <div style="margin-top:8px">
+        <div class="field"><span class="l">旅行风格</span>
+          <div class="chips"><span class="chip on">文化探索</span><span class="chip">美食</span><span class="chip">休闲</span><span class="chip">冒险</span></div></div>
+      </div>
+      <div style="margin-top:8px">
+        <div class="field"><span class="l">餐饮偏好 / 住宿档位</span>
+          <div class="chips"><span class="chip on">特色美食</span><span class="chip">连锁</span><span class="chip">本地小吃</span>
+          <span class="chip on">经济型</span><span class="chip">星级酒店</span><span class="chip">民宿</span><span class="chip">青年旅社</span></div></div>
+      </div>
+      <div class="auto">☑ 全程交给 AI 自动确认 — 命中快速通道：一轮出完整方案，不用逐轮确认</div>
+      <div class="btn">开始规划</div>
+    </div>` },
+  { t: "目的地推荐", auto: "关", html: `
+    <div class="msg me">北京出发去上海，3 天 2 人</div>
+    <div class="msg ai"><div class="bubble">
+      <h4>上海</h4>
+      <p>外滩万国建筑群、豫园和武康路，海派风情浓厚，适合慢慢逛上两三天。</p>
+      <div class="wx">12-20 晴 8~18°C · 数据来源：高德天气（由代码查询后写入）</div>
+      <p style="margin-top:8px">请问是否确认选择上海？</p>
+    </div></div>
+    <div class="note">⚠️ 多城时每座至少 2 天：选了 2 座城但只有 3 天，会在这一步被拦下并提示加天数或减目的地。</div>` },
+  { t: "交通卡片", auto: "关", html: `
+    <div class="msg ai"><div class="bubble">已为您并行查询全部 2 段的高铁候选，请在卡片中逐段选择。</div></div>
+    <div class="skill">
+      <div class="sh"><b>多段交通选择</b><span>2 段 · 逐段选择</span></div>
+      <div class="seg">
+        <div class="st">第 1 段　北京 → 上海　2026-12-20</div>
+        <div class="opt on"><span>G1　09:00 → 13:28　<span class="meta">历时 4:28 · 二等座有票</span></span><span class="p">553 元</span></div>
+        <div class="opt"><span>G3　07:00 → 12:30　<span class="meta">历时 5:30 · 二等座有票</span></span><span class="p">520 元</span></div>
+        <div class="opt"><span>G5　14:00 → 18:20　<span class="meta">历时 4:20 · 二等座有票</span></span><span class="p">600 元</span></div>
+      </div>
+      <div class="seg">
+        <div class="st">第 2 段　上海 → 北京　2026-12-22</div>
+        <div class="opt"><span>G2　10:05 → 14:33　<span class="meta">历时 4:28 · 二等座有票</span></span><span class="p">553 元</span></div>
+        <div class="opt on"><span>G6　18:30 → 23:00　<span class="meta">历时 4:30 · 二等座有票</span></span><span class="p">553 元</span></div>
+      </div>
+      <div class="submit"><span>已选 2 / 2 段</span><span class="btn" style="margin:0">提交</span></div>
+    </div>` },
+  { t: "住宿卡片", auto: "关", html: `
+    <div class="msg ai"><div class="bubble">已为您并行查询全部 1 站的住宿候选。</div></div>
+    <div class="skill">
+      <div class="sh"><b>多段住宿选择</b><span>1 站 · 按城市逐站选</span></div>
+      <div class="seg">
+        <div class="st">第 1 站　上海　2026-12-20 入住 · 2026-12-22 离店（2 晚）</div>
+        <div class="opt on"><span>如家精选 · 外滩店　<span class="meta">评分 4.7 · 经济型</span></span><span class="p">400 元/晚</span></div>
+        <div class="opt"><span>全季酒店 · 人民广场　<span class="meta">评分 4.6 · 经济型</span></span><span class="p">450 元/晚</span></div>
+        <div class="opt"><span>汉庭优佳 · 南京路　<span class="meta">评分 4.5 · 经济型</span></span><span class="p">380 元/晚</span></div>
+      </div>
+      <div class="submit"><span>已选 1 / 1 站</span><span class="btn" style="margin:0">提交</span></div>
+    </div>
+    <div class="note">1 天行程当天往返时没有要住的站，这一步由代码直接跳过，不会让你选一家不存在的酒店。</div>` },
+  { t: "行程方案", auto: "开", html: `
+    <div class="msg ai"><div class="bubble">已按 3 天行程生成如下安排：</div></div>
+    <div class="day">
+      <div class="dh">Day 1　上海</div>
+      <div class="row"><span>上午</span><span>09:00 北京南站乘 G1，13:28 抵上海虹桥</span></div>
+      <div class="row"><span>下午</span><span>14:30 豫园与城隍庙游览，建议停留 3 小时</span></div>
+      <div class="row"><span>晚上</span><span>18:00 新天地晚餐散步</span></div>
+    </div>
+    <div class="day">
+      <div class="dh">Day 2　上海</div>
+      <div class="row"><span>上午</span><span>09:00 外滩万国建筑群漫步</span></div>
+      <div class="row"><span>中午</span><span>12:00 南京路「沈大成」本帮点心</span></div>
+      <div class="row"><span>下午</span><span>14:00 武康路—安福路街区</span></div>
+    </div>
+    <div class="day">
+      <div class="dh">Day 3　上海 → 北京</div>
+      <div class="row"><span>上午</span><span>09:00 陆家嘴天际线观景</span></div>
+      <div class="row"><span>晚上</span><span>18:30 上海虹桥站乘 G6 返程，23:00 前到家</span></div>
+    </div>
+    <div class="budget">
+      <div class="bh">预算明细（2 人 / 2 晚 / 1 间房 / 1 城）</div>
+      <div class="br"><span>交通费用（2 段 × 各段票价）</span><span>2212.00 元</span></div>
+      <div class="br"><span>住宿费用（1 间 × 2 晚 × 各城均价 400 元）</span><span>800.00 元</span></div>
+      <div class="br"><span>餐饮费用（150 元/人/天）</span><span>900.00 元</span></div>
+      <div class="br"><span>景点门票（按 200 元/人/天 估算）</span><span>1200.00 元</span></div>
+      <div class="br"><span>其他杂费</span><span>600.00 元</span></div>
+      <div class="br total"><span>总计（2 人）</span><span>5712.00 元｜人均 2856.00 元</span></div>
+      <div style="margin-top:4px;color:var(--code)">预算结论：人均未超预算</div>
+    </div>` },
+  { t: "行程清单", auto: "开", html: `
+    <div class="msg ai"><div class="bubble">已为您整理成清单，可逐项勾选。</div></div>
+    <div class="checklist">
+      <div style="font-weight:600;margin-bottom:6px">出行清单</div>
+      <div class="ci"><span class="box on"></span><span>身份证、常用药品、充电宝</span></div>
+      <div class="ci"><span class="box on"></span><span>12306 车票：G1（北京→上海）、G6（上海→北京）</span></div>
+      <div class="ci"><span class="box on"></span><span>酒店：如家精选 · 外滩店（12-20 至 12-22，2 晚）</span></div>
+      <div class="ci"><span class="box"></span><span>热门景点提前在官方小程序预约</span></div>
+      <div class="ci"><span class="box"></span><span>返程当天提前 40 分钟到站安检</span></div>
+    </div>` }
+];
+
+const railEl = document.getElementById("rail");
+const chatEl = document.getElementById("chat");
+const stageTitle = document.getElementById("stage-title");
+const stageAuto = document.getElementById("stage-auto");
+function renderRail() {
+  railEl.innerHTML = SCREENS.map((s, i) => `
+    <button data-i="${i}" ${i === 0 ? 'aria-current="true"' : ""}>${s.t}<span class="rn">第 ${i + 1} 屏</span></button>`).join("");
+}
+function renderScreen(i) {
+  const s = SCREENS[i];
+  stageTitle.textContent = s.t;
+  stageAuto.textContent = s.auto;
+  chatEl.innerHTML = s.html;
+}
+railEl.addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  railEl.querySelectorAll("button").forEach(x => x.removeAttribute("aria-current"));
+  b.setAttribute("aria-current", "true");
+  renderScreen(+b.dataset.i);
+});
+renderRail(); renderScreen(0);
+
+/* ---------- ④ 晚数算法 ---------- */
+function stayNights(days, stations, fixed) {
+  if (stations <= 0 || days <= 0) return [];
+  if (stations === 1) return [days];
+  const base = Math.max(days - 1, fixed ? 1 : 0);
+  const per = Math.floor(base / stations), rem = base % stations;
+  const out = Array.from({ length: stations }, (_, i) => per + (i < rem ? 1 : 0));
+  out[out.length - 1] += 1;
+  return out;
+}
+function bookedNights(days, stations, fixed) {
+  const out = [];
+  let offset = 0;
+  const lastOut = Math.max(days - 1, fixed ? 1 : 0);
+  for (const n of stayNights(days, stations, fixed)) {
+    out.push(Math.max(Math.min(offset + n, lastOut) - offset, 0));
+    offset += n;
+  }
+  return out;
+}
+const $ = id => document.getElementById(id);
+function fmt(a) { return "[" + a.join(", ") + "]"; }
+function update() {
+  const days = +$("days").value, stations = +$("stations").value, price = Math.max(0, +$("price").value || 0);
+  $("v-days").textContent = days;
+  $("v-stations").textContent = stations;
+  // fixed=true 是修复前的算法（晚数下限 1），fixed=false 是修复后的（下限 0）
+  const beforeStay = stayNights(days, stations, true), afterStay = stayNights(days, stations, false);
+  const beforeBooked = bookedNights(days, stations, true), afterBooked = bookedNights(days, stations, false);
+  const beforeSum = beforeBooked.reduce((x, y) => x + y, 0), afterSum = afterBooked.reduce((x, y) => x + y, 0);
+  $("a-stay").textContent = fmt(afterStay);
+  $("a-booked").textContent = fmt(afterBooked);
+  $("a-total").textContent = afterSum + " 晚";
+  $("a-cost").textContent = (afterSum * price).toFixed(0) + " 元";
+  $("b-stay").textContent = fmt(beforeStay);
+  $("b-booked").textContent = fmt(beforeBooked);
+  $("b-total").textContent = beforeSum + " 晚";
+  $("b-cost").textContent = (beforeSum * price).toFixed(0) + " 元";
+
+  const flag = $("flag");
+  const need = stations > 1 ? stations * 2 : 0;
+  if (need && days < need) {
+    flag.className = "flag block";
+    flag.innerHTML = `多城每座至少 2 天：${stations} 座城至少需要 ${need} 天，当前 ${days} 天。行程提交时会被拦下（快速通道会自动加到 ${need} 天并告知用户）。`;
+  } else if (days === 1) {
+    flag.className = "flag skip";
+    flag.innerHTML = `1 天行程当天往返：修复后 0 晚、住宿费 0 元；住宿步没有卡片可发，由代码直接推进到行程步。修复前会按 1 晚查酒店并多算 ${price} 元/间。`;
+  } else {
+    flag.className = "flag ok";
+    flag.innerHTML = `${days} 天 ${stations} 座城：共住 ${afterSum} 晚（= 天数 − 1），修复前后一致。`;
+  }
+}
+["days", "stations", "price"].forEach(id => $(id).addEventListener("input", update));
+update();
+</script>
+</body>
+</html>
