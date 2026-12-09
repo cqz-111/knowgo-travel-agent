@@ -3,6 +3,7 @@
 多步骤行程规划 Agent：把「帮我安排行程」变成一份可交付的完整方案。
 用确定性流程保证事实准确，用并行编排压缩等待时间，用自动确认通道消除重复交互。
 
+> 🎮 **在线交互演示（点开即玩，无需后端）**：[cqz-111.github.io/knowgo-travel-agent](https://cqz-111.github.io/knowgo-travel-agent/)
 > 完整产品文档见 [docs/PRD.md](docs/PRD.md) — 含目标用户、五层指标体系、竞品分析与待验证假设
 > 竞品分析与用户研究方案见 [docs/competitive-analysis.md](docs/competitive-analysis.md)
 > 交互原型见 [docs/prototype.html](docs/prototype.html) — 7 步状态机、快速通道、界面原型、住宿晚数算法（可点击、可拖动）
@@ -213,6 +214,8 @@ uv run python tests/offline/run_offline.py      # 离线回放（无需真实 LL
 
 
 ## 产品界面
+
+[🎮 打开在线交互演示 →](https://cqz-111.github.io/knowgo-travel-agent/)　·　点开即可操作完整流程（登录 → 发消息 → 卡片点选 → 提交 → 行程清单），无需后端、无需安装。
 
 零构建单页前端，通过 SSE 与后端实时交互。以下为界面截图（演示数据）。
 
