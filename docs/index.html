@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>知行 · 旅行规划助手 — 在线演示</title>
+<style>
+:root{--bg:#f6f8fb;--surface:#fff;--ink:#1d2129;--muted:#86909c;--line:#e8ebf0;
+  --brand:#165dff;--brand-soft:#eaf2ff;--green:#00b42a;--green-soft:#e8ffea;--orange:#ff7d00;--orange-soft:#fff7e8;
+  --radius:14px;--shadow:0 1px 2px rgba(22,40,80,.03),0 8px 28px rgba(22,40,80,.05)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--ink);font-size:14px;line-height:1.7;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+::-webkit-scrollbar{width:7px}::-webkit-scrollbar-thumb{background:#d8dbe0;border-radius:4px}
+.app{display:flex;height:100vh;max-width:1500px;margin:0 auto;background:var(--surface)}
+.side{width:264px;flex:none;border-right:1px solid var(--line);display:flex;flex-direction:column;background:#fff}
+.brand{height:64px;display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid var(--line)}
+.brand .logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#165dff,#4080ff);
+  color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px}
+.brand b{font-size:15px;font-weight:600}
+.status-pill{margin-left:auto;font-size:10px;color:var(--green);background:var(--green-soft);padding:3px 8px;border-radius:12px}
+.demo-tag{margin:13px 14px 6px;font-size:11px;color:var(--orange);background:var(--orange-soft);
+  padding:7px 11px;border-radius:8px;line-height:1.5}
+.newchat{margin:5px 14px;height:36px;background:var(--brand-soft);color:var(--brand);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:500}
+.convs{flex:1;overflow-y:auto;padding:6px 10px 14px}
+.grp{font-size:11px;color:var(--muted);padding:8px 9px 5px}
+.conv{padding:8px 10px;border-radius:7px;font-size:12.5px;cursor:pointer;display:flex;gap:8px;align-items:center;margin-bottom:2px}
+.conv:hover{background:var(--bg)}.conv.on{background:var(--brand-soft);color:var(--brand);font-weight:500}
+.conv .i{font-size:12px;opacity:.7}
+.side-foot{padding:11px 16px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+.side-foot a{color:var(--brand);text-decoration:none}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.top{height:64px;border-bottom:1px solid var(--line);background:#fff;display:flex;align-items:center;
+  padding:0 26px;font-weight:600;font-size:15px}
+.top .badge{margin-left:auto;font-size:11px;font-weight:400;color:var(--muted);display:flex;gap:6px;align-items:center}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--green)}
+.msgs{flex:1;overflow-y:auto;padding:24px 0}
+.msgs-inner{max-width:760px;margin:0 auto;padding:0 24px}
+.msg{margin-bottom:18px;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.msg.user{display:flex;justify-content:flex-end}
+.msg.user .bub{background:var(--brand);color:#fff;border-radius:13px 13px 3px 13px;padding:10px 15px;max-width:78%}
+.msg.bot{display:flex;gap:10px}
+.av{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#165dff,#4080ff);
+  color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;flex:none}
+.bot-body{flex:1;min-width:0}
+.bub-text{background:#fff;border:1px solid var(--line);border-radius:3px 13px 13px 13px;padding:11px 15px;
+  white-space:pre-wrap;box-shadow:var(--shadow);margin-bottom:8px}
+.bub-text.streaming::after{content:"▍";color:var(--brand);animation:bl 1s infinite}
+@keyframes bl{50%{opacity:0}}
+.sys{font-size:12px;color:var(--muted);display:flex;gap:7px;align-items:center;margin:6px 0 10px}
+.spin{width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+  margin:10px 0 16px;overflow:hidden;transition:.2s}
+.card:hover{box-shadow:0 4px 12px rgba(22,93,255,.09),0 16px 40px rgba(22,40,80,.07)}
+.card-head{padding:13px 17px;border-bottom:1px solid var(--line);display:flex;gap:9px;align-items:center;
+  background:linear-gradient(180deg,#fafcff,#fff)}
+.card-head .ci{width:26px;height:26px;border-radius:7px;background:var(--brand-soft);color:var(--brand);
+  display:flex;align-items:center;justify-content:center;font-size:13px}
+.card-head b{font-size:13.5px}.card-head .tag{margin-left:auto;font-size:10px;color:var(--muted);background:var(--bg);padding:3px 8px;border-radius:4px}
+.card-body{padding:14px 17px}
+.seg{margin-bottom:16px}.seg:last-child{margin-bottom:10px}
+.seg-title{font-size:12.5px;font-weight:600;color:#4e5969;margin-bottom:8px;display:flex;gap:8px;align-items:center}
+.seg-title .num{background:var(--brand);color:#fff;width:18px;height:18px;border-radius:5px;font-size:10px;display:inline-flex;align-items:center;justify-content:center}
+.seg-title .date{color:var(--muted);font-weight:400}
+.opts{display:flex;flex-direction:column;gap:6px}
+.opt{display:flex;align-items:center;gap:11px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;
+  cursor:pointer;transition:.12s;background:#fff}
+.opt:hover{border-color:#b8d0ff;background:#fafcff}
+.opt.sel{border-color:var(--brand);background:var(--brand-soft)}
+.opt .radio{width:15px;height:15px;border-radius:50%;border:1.5px solid #c9cdd4;flex:none;display:flex;align-items:center;justify-content:center}
+.opt.sel .radio{border-color:var(--brand)}.opt.sel .radio::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--brand)}
+.opt .code{font-weight:600;font-size:13px;min-width:48px}
+.opt .route{flex:1;font-size:12px;color:#4e5969;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opt .st{font-size:11px;color:var(--green);background:var(--green-soft);padding:2px 7px;border-radius:4px}
+.opt .price{font-weight:600;color:var(--orange)}
+.card-foot{padding:11px 17px;border-top:1px solid var(--line);background:#fcfdff;display:flex;gap:10px;align-items:center}
+.card-foot .hint{font-size:11.5px;color:var(--muted);flex:1}
+.submit{background:var(--brand);color:#fff;height:33px;padding:0 18px;border-radius:7px;font-size:13px;font-weight:500}
+.submit:hover{background:#0e4bd6}
+.submitted{color:var(--green);font-size:13px;font-weight:500}
+.plan-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin:10px 0}
+.plan-head{padding:13px 17px;border-bottom:1px solid var(--line);display:flex;gap:9px;align-items:center}
+.plan-head .pi{width:28px;height:28px;border-radius:8px;background:var(--orange-soft);color:var(--orange);
+  display:flex;align-items:center;justify-content:center;font-size:14px}
+.plan-head b{font-size:14px}.plan-head .st{margin-left:auto;font-size:11px;color:var(--muted)}
+.plan-body{padding:15px 17px;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.place{border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.place .img{height:82px;background:linear-gradient(135deg,#e8f3ff,#d9eaff);display:flex;align-items:center;justify-content:center;font-size:26px}
+.place .pn{padding:6px 9px;font-size:12px;font-weight:500}
+.place .pd{padding:0 9px 7px;font-size:10.5px;color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:70px 20px}
+.empty .big{width:58px;height:58px;margin:0 auto 16px;border-radius:17px;background:linear-gradient(135deg,#165dff,#4080ff);
+  color:#fff;font-size:27px;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 28px rgba(22,93,255,.22)}
+.empty h3{font-size:18px;color:#1d2129;font-weight:600;margin-bottom:7px}
+.empty p{font-size:13px;margin-bottom:22px}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.chips span{font-size:12px;color:#4e5969;background:#fff;border:1px solid var(--line);padding:6px 13px;border-radius:20px;cursor:pointer}
+.chips span:hover{border-color:var(--brand);color:var(--brand)}
+.composer{flex:none;border-top:1px solid var(--line);background:#fff;padding:13px 24px 17px}
+.composer-inner{max-width:760px;margin:0 auto;display:flex;gap:10px;align-items:flex-end}
+#input{flex:1;min-height:42px;max-height:120px;resize:none;border:1px solid var(--line);border-radius:10px;
+  padding:10px 13px;outline:none;font-size:14px;line-height:1.6}
+#input:focus{border-color:var(--brand)}
+.send{height:42px;padding:0 20px;background:var(--brand);color:#fff;border-radius:9px;font-weight:500}
+.send:disabled{opacity:.45;cursor:not-allowed}
+.tip{font-size:11px;color:#b8bcc4;text-align:center;margin-top:7px}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side">
+  <div class="brand"><div class="logo">✈</div><b>知行</b><span class="status-pill">演示版</span></div>
+  <div class="demo-tag">这是交互演示：数据为预置样本，点击即可体验完整流程，无需后端。</div>
+  <button class="newchat" onclick="reset()">＋ 重新开始</button>
+  <div class="convs"><div class="grp">演示场景</div>
+    <div class="conv on"><span class="i">💬</span>杭州 3 日游规划</div>
+    <div class="conv" onclick="loadScene('flight')"><span class="i">✈️</span>上海→成都航班</div>
+    <div class="conv" onclick="loadScene('hotel')"><span class="i">🏨</span>多城住宿选择</div>
+  </div>
+  <div class="side-foot"><a href="PRD.md">产品文档</a> · <a href="architecture.svg">架构图</a></div>
+</aside>
+<main class="main">
+  <div class="top"><span id="title">杭州 3 日游规划</span><span class="badge"><span class="dot"></span>交互演示</span></div>
+  <div class="msgs" id="msgs"><div class="msgs-inner" id="inner">
+    <div class="empty"><div class="big">✈️</div><h3>去哪儿玩？</h3>
+    <p>点下面的快捷问题，或直接在输入框打字，体验完整规划流程</p>
+    <div class="chips"><span onclick="start('杭州')">杭州 3 日游</span>
+      <span onclick="start('成都')">成都 4 日游</span><span onclick="start('高铁')">查高铁</span></div></div>
+  </div></div>
+  <div class="composer"><div class="composer-inner">
+    <textarea id="input" rows="1" placeholder="例如：帮我规划去杭州玩3天…"></textarea>
+    <button class="send" id="send" onclick="send()">发送</button>
+  </div><div class="tip">Enter 发送 · 这是离线演示，所有数据都是预置样本</div></div>
+</main>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const inner=$('inner'),msgs=$('msgs');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function scroll(){msgs.scrollTop=msgs.scrollHeight}
+function emptyGone(){const e=inner.querySelector('.empty');if(e)e.remove()}
+let busy=false,sel={};
+
+function addUser(t){emptyGone();const d=document.createElement('div');d.className='msg user';
+  d.innerHTML='<div class="bub">'+esc(t)+'</div>';inner.appendChild(d);scroll()}
+function addBot(t){emptyGone();const d=document.createElement('div');d.className='msg bot';
+  d.innerHTML='<div class="av">✈</div><div class="bot-body"><div class="bub-text"></div></div>';
+  d.querySelector('.bub-text').textContent=t;inner.appendChild(d);scroll();return d}
+function addSys(t){emptyGone();const d=document.createElement('div');d.className='sys';
+  d.innerHTML='<span class="spin"></span><span>'+esc(t)+'</span>';inner.appendChild(d);scroll();return d}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function streamText(node,text){
+  const b=node.querySelector('.bub-text');b.textContent='';b.classList.add('streaming');
+  for(let i=0;i<text.length;i+=2){b.textContent+=text.slice(i,i+2);scroll();await sleep(14)}
+  b.classList.remove('streaming')
+}
+function reset(){inner.innerHTML='<div class="empty"><div class="big">✈️</div><h3>去哪儿玩？</h3>'+
+  '<p>点下面的快捷问题，或直接在输入框打字，体验完整规划流程</p>'+
+  '<div class="chips"><span onclick="start(\'杭州\')">杭州 3 日游</span>'+
+  '<span onclick="start(\'成都\')">成都 4 日游</span><span onclick="start(\'高铁\')">查高铁</span></div></div>';
+  sel={};$('title').textContent='杭州 3 日游规划'}
+
+async function start(city){
+  if(busy)return;busy=true;$('send').disabled=true;
+  const text=city==='高铁'?'查明天北京到上海的高铁':'帮我规划去'+city+'玩3天，从北京出发，预算人均3000，坐高铁';
+  $('input').value='';addUser(text);
+  if(city==='高铁'){await trainFlow()}
+  else await planFlow(city);
+  busy=false;$('send').disabled=false
+}
+async function send(){const t=$('input').value.trim();if(!t)return;$('input').value='';
+  if(busy)return;busy=true;$('send').disabled=true;addUser(t);
+  if(/高铁|车次|火车/.test(t))await trainFlow();else await planFlow(t.includes('成都')?'成都':'杭州');
+  busy=false;$('send').disabled=false}
+
+async function planFlow(city){
+  const sys=addSys('正在分析需求…');await sleep(500);sys.remove();
+  const a=addBot('');await streamText(a,'需求已记录：北京出发 → '+city+'，3 天，人均预算 3000 元，高铁出行。\n\n'+city+'是历史文化名城，景点丰富。您是否确认选择'+city+'作为目的地？');
+  await sleep(400);
+  const s2=addSys('目的地已确认 · 正在查询交通…');await sleep(700);s2.remove();
+  addTrainCard(city)
+}
+async function trainFlow(){
+  const s=addSys('正在查询 12306 实时班次…');await sleep(900);s.remove();
+  addTrainCard('上海')
+}
+function addTrainCard(dest){
+  sel={};
+  const opts1=[['G547','06:18 北京南 → 12:11 '+(dest==='上海'?'上海虹桥':'杭州东'),'有票','¥553'],
+               ['G1','06:30 北京南 → 11:24 '+(dest==='上海'?'上海虹桥':'杭州东'),'有票','¥598'],
+               ['G3','06:52 北京南 → 11:33 '+(dest==='上海'?'上海':'杭州'),'有票','¥667']];
+  const opts2=[['G40','14:05 '+(dest==='上海'?'上海虹桥':'杭州东')+' → 19:38 北京南','有票','¥538'],
+               ['G32','11:52 '+(dest==='上海'?'上海虹桥':'杭州东')+' → 17:25 北京南','候补','¥626']];
+  const d=document.createElement('div');d.className='msg bot';
+  d.innerHTML='<div class="av">✈</div><div class="bot-body"><div class="card">'+
+   '<div class="card-head"><span class="ci">🚄</span><b>高铁车次</b><span class="tag">请依次选择并提交</span></div>'+
+   '<div class="card-body">'+
+   segHtml('s1','北京 → '+dest,'2027-05-01',opts1)+
+   segHtml('s2',dest+' → 北京','2027-05-03',opts2)+
+   '</div><div class="card-foot"><span class="hint">选好后一次提交</span>'+
+   '<button class="submit" onclick="submitCard(this)">确认提交</button></div></div></div></div>';
+  inner.appendChild(d);scroll()
+}
+function segHtml(sid,title,date,opts){
+  return '<div class="seg"><div class="seg-title"><span class="num">'+sid.slice(1)+'</span><span>'+esc(title)+
+   '</span><span class="date">'+date+'</span></div><div class="opts">'+
+   opts.map(o=>'<div class="opt" data-seg="'+sid+'" data-id="'+o[0]+'" onclick="pick(this)">'+
+     '<span class="radio"></span><span class="code">'+o[0]+'</span><span class="route">'+esc(o[1])+
+     '</span><span class="st">'+o[2]+'</span><span class="price">'+o[3]+'</span></div>').join('')+'</div></div>'
+}
+function pick(el){
+  document.querySelectorAll('.opt[data-seg="'+el.dataset.seg+'"]').forEach(x=>x.classList.remove('sel'));
+  el.classList.add('sel');sel[el.dataset.seg]=el.dataset.id
+}
+async function submitCard(btn){
+  if(Object.keys(sel).length<2){alert('请先为每一段选择一趟车次');return}
+  btn.disabled=true;btn.textContent='提交中…';
+  const s=addSys('已确认，正在继续规划住宿…');await sleep(900);s.remove();
+  btn.parentElement.innerHTML='<span class="submitted">✓ 已提交</span>';
+  const a=addBot('');await streamText(a,'已按「耗时 + 价格 + 出发时段」为您选定各段高铁。\n\n正在为您规划住宿…');
+  await sleep(500);
+  addHotelCard()
+}
+function addHotelCard(){
+  sel={};
+  const d=document.createElement('div');d.className='msg bot';
+  d.innerHTML='<div class="av">✈</div><div class="bot-body"><div class="card">'+
+   '<div class="card-head"><span class="ci">🏨</span><b>住宿</b><span class="tag">请确认</span></div>'+
+   '<div class="card-body"><div class="seg"><div class="seg-title"><span class="num">1</span>'+
+   '<span>杭州 · 住 2 晚</span><span class="date">05-01 入住 · 05-03 离店</span></div><div class="opts">'+
+   '<div class="opt" data-seg="h1" data-id="h1-1" onclick="pick(this)"><span class="radio"></span>'+
+   '<span class="route">全季酒店（西湖店）· 评分 4.6 · 近地铁</span><span class="price">¥420/晚</span></div>'+
+   '<div class="opt" data-seg="h1" data-id="h1-2" onclick="pick(this)"><span class="radio"></span>'+
+   '<span class="route">汉庭酒店（武林广场店）· 评分 4.3</span><span class="price">¥320/晚</span></div>'+
+   '</div></div></div><div class="card-foot"><span class="hint">选择一家酒店</span>'+
+   '<button class="submit" onclick="submitHotel(this)">确认提交</button></div></div></div></div>';
+  inner.appendChild(d);scroll()
+}
+async function submitHotel(btn){
+  if(!sel.h1){alert('请选择一家酒店');return}
+  btn.disabled=true;btn.textContent='提交中…';
+  const s=addSys('住宿已确认，正在生成行程…');await sleep(1000);s.remove();
+  btn.parentElement.innerHTML='<span class="submitted">✓ 已提交</span>';
+  const a=addBot('');await streamText(a,'已按 3 天行程生成如下安排：\n\n西湖、灵隐寺、河坊街……完整逐日行程已展示。');
+  await sleep(600);
+  addPlan()
+}
+function addPlan(){
+  const places=[['西湖','断桥残雪与平湖秋月，环湖步行约 1.5 小时'],['灵隐寺','飞来峰造像与古刹清幽，门票 45 元'],
+    ['楼外楼','孤山路 30 号，西湖醋鱼与龙井虾仁'],['河坊街','南宋御街夜市，定胜糕与葱包桧'],
+    ['雷峰塔','俯瞰西湖全景，建议傍晚登塔'],['丝绸博物馆','免费参观，需提前一天预约']];
+  const d=document.createElement('div');d.className='msg bot';
+  d.innerHTML='<div class="av">✈</div><div class="bot-body"><div class="plan-card">'+
+   '<div class="plan-head"><span class="pi">🗺</span><b>杭州 3 日行程清单</b><span class="st">3 天 · 6 个地点</span></div>'+
+   '<div class="plan-body">'+places.map(p=>'<div class="place"><div class="img">📍</div>'+
+   '<div class="pn">'+p[0]+'</div><div class="pd">'+p[1]+'</div></div>').join('')+'</div></div></div></div>';
+  inner.appendChild(d);scroll()
+}
+function loadScene(type){
+  reset();
+  if(type==='flight'){
+    $('title').textContent='上海→成都航班';
+    const sys=addSys('正在查询航班…');setTimeout(()=>{sys.remove();addFlightCard()},600)
+  }else if(type==='hotel'){
+    $('title').textContent='多城住宿选择';
+    const sys=addSys('正在查询酒店…');setTimeout(()=>{sys.remove();addHotelCard()},600)
+  }
+  document.querySelectorAll('.conv').forEach(c=>c.classList.remove('on'));
+  event.currentTarget.classList.add('on')
+}
+function addFlightCard(){
+  sel={};
+  const opts1=[['CA4508','07:30 上海虹桥 → 10:15 成都天府','有票','¥1260'],
+               ['MU9197','09:00 上海虹桥 → 11:55 成都天府','有票','¥1230'],
+               ['HO1097','12:20 浦东 → 15:30 成都双流','候补','¥1195']];
+  const d=document.createElement('div');d.className='msg bot';
+  d.innerHTML='<div class="av">✈</div><div class="bot-body"><div class="card">'+
+   '<div class="card-head"><span class="ci">✈️</span><b>航班</b><span class="tag">请依次选择并提交</span></div>'+
+   '<div class="card-body">'+segHtml('s1','上海 → 成都','2027-05-01',opts1)+'</div>'+
+   '<div class="card-foot"><span class="hint">选好后一次提交</span>'+
+   '<button class="submit" onclick="submitFlight(this)">确认提交</button></div></div></div></div>';
+  inner.appendChild(d);scroll()
+}
+async function submitFlight(btn){
+  if(!sel.s1){alert('请选择一个航班');return}
+  btn.disabled=true;btn.textContent='提交中…';sel={};
+  await sleep(700);btn.parentElement.innerHTML='<span class="submitted">✓ 已提交</span>';
+  const a=addBot('');await streamText(a,'航班已确认，正在继续规划住宿…');await sleep(400);addHotelCard()
+}
+$('input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+</script>
+</body>
+</html>
