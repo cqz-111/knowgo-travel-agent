@@ -211,6 +211,27 @@ uv run python tests/offline/run_offline.py      # 离线回放（无需真实 LL
 - 不做实时库存锁定
 - 不做境外目的地（当前数据源不支持）
 
+
+## 产品界面
+
+零构建单页前端，通过 SSE 与后端实时交互。以下为界面截图（演示数据）。
+
+**登录**
+
+![登录页](docs/screenshots/01-login.png)
+
+**对话与交通卡片**
+
+用户说出需求后，代码查好真实车次并推送可点选卡片；多段一次选择、一次提交，同一个 SSE 响应里接着推回后续步骤。
+
+![对话与高铁卡片](docs/screenshots/02-chat-card.png)
+
+**行程清单**
+
+行程提交后生成结构化清单，前端按 id 拉取真实景点与封面。
+
+![行程清单](docs/screenshots/03-itinerary.png)
+
 ## License
 
 MIT
